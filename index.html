@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LKPD Interaktif - Visual Information & Programming Languages</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+        }
+        @media print {
+            .no-print { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Lucide Icons sebagai SVG components
+        const Save = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                <polyline points="7 3 7 8 15 8"></polyline>
+            </svg>
+        );
+
+        const Users = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+        );
+
+        const BarChart3 = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M3 3v18h18"></path>
+                <path d="M18 17V9"></path>
+                <path d="M13 17V5"></path>
+                <path d="M8 17v-3"></path>
+            </svg>
+        );
+
+        const CheckCircle = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+        );
+
+        const Eye = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+        );
+
+        const Lock = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+        );
+
+        const Download = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+        );
+
+        const RefreshCw = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <polyline points="1 20 1 14 7 14"></polyline>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+        );
+
+        const ChevronLeft = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+        );
+
+        const ChevronRight = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+        );
+
+        // Simple Storage Implementation
+        const storage = {
+            get: (key, shared = false) => {
+                try {
+                    const data = localStorage.getItem(key);
+                    return data ? { key, value: data, shared } : null;
+                } catch (e) {
+                    return null;
+                }
+            },
+            set: (key, value, shared = false) => {
+                try {
+                    localStorage.setItem(key, value);
+                    return { key, value, shared };
+                } catch (e) {
+                    return null;
+                }
+            },
+            delete: (key, shared = false) => {
+                try {
+                    localStorage.removeItem(key);
+                    return { key, deleted: true, shared };
+                } catch (e) {
+                    return null;
+                }
+            },
+            list: (prefix = '', shared = false) => {
+                try {
+                    const keys = [];
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const key = localStorage.key(i);
+                        if (key.startsWith(prefix)) {
+                            keys.push(key);
+                        }
+                    }
+                    return { keys, prefix, shared };
+                } catch (e) {
+                    return { keys: [], prefix, shared };
+                }
+            }
+        };
+
+        window.storage = storage;
+
+        const LKPDInteractive = () => {
+            const TEACHER_PASSWORD = 'Flob@mora2';
+
+            const [mode, setMode] = useState('student');
+            const [teacherPassword, setTeacherPassword] = useState('');
+            const [isTeacherAuthenticated, setIsTeacherAuthenticated] = useState(false);
+
+            const [studentName, setStudentName] = useState('');
+            const [studentClass, setStudentClass] = useState('');
+            const [isRegistered, setIsRegistered] = useState(false);
+            const [currentPart, setCurrentPart] = useState(0);
+            const [progress, setProgress] = useState(0);
+
+            const [jobTitle, setJobTitle] = useState('');
+            const [techSkills, setTechSkills] = useState(['', '', '']);
+            const [programmingLang, setProgrammingLang] = useState('');
+            const [discussion, setDiscussion] = useState('');
+
+            const [matching, setMatching] = useState({
+                chart: '', graph: '', diagram: '', icon: '', percentage: '', statistics: ''
+            });
+
+            const [fillBlanks, setFillBlanks] = useState({
+                q1: '', q2: '', q3: '', q4: '', q5: '', q6: ''
+            });
+
+            const [dataReading, setDataReading] = useState({
+                pythonPercentage: '', secondPlace: '', difference: '', ranking: ['', '', '', '', '']
+            });
+
+            const [visualInterpretation, setVisualInterpretation] = useState({
+                python: { uses: ['', '', ''], percentage: '' },
+                javascript: { uses: ['', ''], percentage: '' },
+                java: { uses: ['', ''], percentage: '' },
+                cpp: { uses: ['', ''], percentage: '' }
+            });
+
+            const [trueFalse, setTrueFalse] = useState({
+                q1: '', q2: '', q3: '', q4: '', q5: '', q6: ''
+            });
+
+            const [surveyData, setSurveyData] = useState([
+                { name: '', language: '' },
+                { name: '', language: '' },
+                { name: '', language: '' },
+                { name: '', language: '' },
+                { name: '', language: '' }
+            ]);
+
+            const [personalAnalysis, setPersonalAnalysis] = useState({
+                preferredLanguage: '', comparison: '', factors: []
+            });
+
+            const [reflection, setReflection] = useState({
+                infographicHelp: '', visualElements: [], easierToUnderstand: '',
+                whyEasier: '', visualInfo: '', programmingLang: '', readingInfographics: ''
+            });
+
+            const [allStudentsData, setAllStudentsData] = useState([]);
+            const [isLoadingTeacherData, setIsLoadingTeacherData] = useState(false);
+
+            const parts = [
+                { id: 0, title: 'Registration', icon: Users },
+                { id: 1, title: 'Part 1: Warm-up', icon: BarChart3 },
+                { id: 2, title: 'Part 2: Vocabulary', icon: BarChart3 },
+                { id: 3, title: 'Part 3: Analysis', icon: BarChart3 },
+                { id: 4, title: 'Part 4: Survey', icon: Users },
+                { id: 5, title: 'Part 5: Reflection', icon: CheckCircle }
+            ];
+
+            const calculateScore = () => {
+                let totalScore = 0;
+
+                if (jobTitle) totalScore += 2;
+                if (techSkills.filter(s => s).length === 3) totalScore += 3;
+                if (programmingLang) totalScore += 2;
+                if (discussion) totalScore += 3;
+
+                const correctMatching = { chart: 'c', graph: 'f', diagram: 'd', icon: 'a', percentage: 'b', statistics: 'e' };
+                Object.keys(correctMatching).forEach(key => {
+                    if (matching[key].toLowerCase() === correctMatching[key]) totalScore += 2;
+                });
+
+                const correctBlanks = { q1: 'ranking', q2: 'color coding', q3: 'arrow', q4: 'layout', q5: 'trend', q6: 'comparison' };
+                Object.keys(correctBlanks).forEach(key => {
+                    if (fillBlanks[key].toLowerCase().includes(correctBlanks[key])) totalScore += 2;
+                });
+
+                if (dataReading.pythonPercentage.includes('35')) totalScore += 4;
+                if (dataReading.secondPlace.toLowerCase().includes('javascript')) totalScore += 4;
+                if (dataReading.difference.includes('20')) totalScore += 4;
+                if (dataReading.ranking.filter(r => r).length === 5) totalScore += 4;
+
+                const correctTF = { q1: 'T', q2: 'F', q3: 'T', q4: 'F', q5: 'T', q6: 'T' };
+                Object.keys(correctTF).forEach(key => {
+                    if (trueFalse[key] === correctTF[key]) totalScore += 2;
+                });
+
+                const completedSurvey = surveyData.filter(s => s.name && s.language).length;
+                totalScore += completedSurvey * 2;
+
+                if (personalAnalysis.preferredLanguage) totalScore += 4;
+                if (personalAnalysis.comparison) totalScore += 3;
+                if (personalAnalysis.factors.length > 0) totalScore += 3;
+
+                if (reflection.infographicHelp) totalScore += 4;
+                if (reflection.visualElements.length > 0) totalScore += 3;
+                if (reflection.easierToUnderstand) totalScore += 3;
+                if (reflection.whyEasier) totalScore += 2;
+                if (reflection.visualInfo) totalScore += 2;
+                if (reflection.programmingLang) totalScore += 2;
+                if (reflection.readingInfographics) totalScore += 2;
+
+                return Math.round(totalScore);
+            };
+
+            useEffect(() => {
+                const totalFields = 50;
+                let completed = 0;
+
+                if (isRegistered) completed += 2;
+                if (jobTitle) completed += 1;
+                if (techSkills.filter(s => s).length) completed += techSkills.filter(s => s).length;
+                if (programmingLang) completed += 1;
+                if (discussion) completed += 1;
+
+                Object.values(matching).forEach(v => { if (v) completed += 1; });
+                Object.values(fillBlanks).forEach(v => { if (v) completed += 1; });
+                Object.values(dataReading).forEach(v => {
+                    if (Array.isArray(v)) {
+                        completed += v.filter(x => x).length;
+                    } else if (v) completed += 1;
+                });
+                Object.values(trueFalse).forEach(v => { if (v) completed += 1; });
+                completed += surveyData.filter(s => s.name || s.language).length;
+                if (personalAnalysis.preferredLanguage) completed += 1;
+                if (personalAnalysis.comparison) completed += 1;
+                if (personalAnalysis.factors.length) completed += 1;
+                if (reflection.infographicHelp) completed += 1;
+
+                setProgress(Math.min(100, Math.round((completed / totalFields) * 100)));
+            }, [isRegistered, jobTitle, techSkills, programmingLang, discussion, matching, fillBlanks, dataReading, trueFalse, surveyData, personalAnalysis, reflection]);
+
+            const saveToStorage = async () => {
+                try {
+                    const score = calculateScore();
+                    const timestamp = new Date().toISOString();
+
+                    const studentData = {
+                        timestamp,
+                        studentName,
+                        studentClass,
+                        score,
+                        progress,
+                        part1: { jobTitle, techSkills, programmingLang, discussion },
+                        part2: { matching, fillBlanks },
+                        part3: { dataReading, visualInterpretation, trueFalse },
+                        part4: { surveyData, personalAnalysis },
+                        part5: { reflection }
+                    };
+
+                    await window.storage.set(
+                        `lkpd:${studentName.toLowerCase().replace(/\s/g, '_')}`,
+                        JSON.stringify(studentData)
+                    );
+
+                    await window.storage.set(
+                        `student_submission:${studentName.toLowerCase().replace(/\s/g, '_')}_${Date.now()}`,
+                        JSON.stringify(studentData),
+                        true
+                    );
+
+                    alert(`✅ Data berhasil disimpan!\n\nNama: ${studentName}\nKelas: ${studentClass}\nSkor: ${score}/100\nProgress: ${progress}%`);
+
+                } catch (error) {
+                    console.error('Error saving:', error);
+                    alert('❌ Gagal menyimpan data. Silakan coba lagi.');
+                }
+            };
+
+            const loadProgress = async () => {
+                if (!studentName) {
+                    alert('Masukkan nama Anda terlebih dahulu!');
+                    return;
+                }
+
+                try {
+                    const result = await window.storage.get(
+                        `lkpd:${studentName.toLowerCase().replace(/\s/g, '_')}`
+                    );
+
+                    if (result && result.value) {
+                        const savedData = JSON.parse(result.value);
+
+                        setStudentClass(savedData.studentClass);
+                        setJobTitle(savedData.part1.jobTitle);
+                        setTechSkills(savedData.part1.techSkills);
+                        setProgrammingLang(savedData.part1.programmingLang);
+                        setDiscussion(savedData.part1.discussion);
+                        setMatching(savedData.part2.matching);
+                        setFillBlanks(savedData.part2.fillBlanks);
+                        setDataReading(savedData.part3.dataReading);
+                        setVisualInterpretation(savedData.part3.visualInterpretation);
+                        setTrueFalse(savedData.part3.trueFalse);
+                        setSurveyData(savedData.part4.surveyData);
+                        setPersonalAnalysis(savedData.part4.personalAnalysis);
+                        setReflection(savedData.part5.reflection);
+
+                        setIsRegistered(true);
+                        alert('✅ Progress berhasil dimuat!');
+                    } else {
+                        alert('Tidak ada data tersimpan untuk nama ini.');
+                    }
+                } catch (error) {
+                    alert('Tidak ada data tersimpan untuk nama ini.');
+                }
+            };
+
+            const loadAllStudentData = async () => {
+                setIsLoadingTeacherData(true);
+                try {
+                    const result = await window.storage.list('student_submission:', true);
+
+                    if (result && result.keys) {
+                        const allData = [];
+
+                        for (const key of result.keys) {
+                            try {
+                                const studentResult = await window.storage.get(key, true);
+                                if (studentResult && studentResult.value) {
+                                    const data = JSON.parse(studentResult.value);
+                                    allData.push(data);
+                                }
+                            } catch (e) {
+                                console.error('Error loading student data:', e);
+                            }
+                        }
+
+                        allData.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+                        setAllStudentsData(allData);
+                    }
+                } catch (error) {
+                    console.error('Error loading all student data:', error);
+                    alert('Gagal memuat data siswa.');
+                } finally {
+                    setIsLoadingTeacherData(false);
+                }
+            };
+
+            const handleTeacherLogin = () => {
+                if (teacherPassword === TEACHER_PASSWORD) {
+                    setIsTeacherAuthenticated(true);
+                    loadAllStudentData();
+                } else {
+                    alert('❌ Password salah!');
+                }
+            };
+
+            const exportToCSV = () => {
+                const headers = ['Timestamp', 'Nama', 'Kelas', 'Skor', 'Progress'];
+                const rows = allStudentsData.map(data => [
+                    new Date(data.timestamp).toLocaleString('id-ID'),
+                    data.studentName,
+                    data.studentClass,
+                    data.score,
+                    `${data.progress}%`
+                ]);
+
+                const csv = [headers, ...rows].map(row => row.join(',')).join('\n');
+                const blob = new Blob([csv], { type: 'text/csv' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `lkpd_scores_${new Date().toISOString().split('T')[0]}.csv`;
+                a.click();
+            };
+
+            const handleRegister = () => {
+                if (studentName && studentClass) {
+                    setIsRegistered(true);
+                    setCurrentPart(1);
+                }
+            };
+
+            // TEACHER DASHBOARD
+            if (mode === 'teacher') {
+                if (!isTeacherAuthenticated) {
+                    return (
+                        <div className="min-h-screen bg-gradient-to-br from-purple-100 to-pink-100 p-6 flex items-center justify-center">
+                            <div className="bg-white p-8 rounded-lg shadow-xl max-w-md w-full">
+                                <div className="text-center mb-6">
+                                    <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center text-purple-600">
+                                        <Lock />
+                                    </div>
+                                    <h1 className="text-2xl font-bold text-gray-800">👨‍🏫 Teacher Dashboard</h1>
+                                    <p className="text-gray-600 mt-2">Masukkan password untuk melihat data siswa</p>
+                                </div>
+
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">Password:</label>
+                                        <input
+                                            type="password"
+                                            value={teacherPassword}
+                                            onChange={(e) => setTeacherPassword(e.target.value)}
+                                            onKeyPress={(e) => e.key === 'Enter' && handleTeacherLogin()}
+                                            className="w-full p-3 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none"
+                                            placeholder="Masukkan password"
+                                        />
+                                    </div>
+
+                                    <button
+                                        onClick={handleTeacherLogin}
+                                        className="w-full bg-purple-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-purple-700 transition"
+                                    >
+                                        Login
+                                    </button>
+
+                                    <button
+                                        onClick={() => setMode('student')}
+                                        className="w-full bg-gray-200 text-gray-700 py-3 px-6 rounded-lg font-semibold hover:bg-gray-300 transition"
+                                    >
+                                        Kembali ke Mode Siswa
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    );
+                }
+
+                return (
+                    <div className="min-h-screen bg-gradient-to-br from-purple-50 to-pink-50 p-6">
+                        <div className="max-w-7xl mx-auto">
+                            <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
+                                <div className="flex items-center justify-between">
+                                    <div>
+                                        <h1 className="text-3xl font-bold text-gray-800">👨‍🏫 Teacher Dashboard</h1>
+                                        <p className="text-gray-600">Data Penilaian LKPD Siswa</p>
+                                    </div>
+                                    <div className="flex gap-3">
+                                        <button
+                                            onClick={loadAllStudentData}
+                                            className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition"
+                                        >
+                                            <RefreshCw />
+                                            Refresh
+                                        </button>
+                                        <button
+                                            onClick={exportToCSV}
+                                            disabled={allStudentsData.length === 0}
+                                            className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition disabled:bg-gray-300"
+                                        >
+                                            <Download />
+                                            Export CSV
+                                        </button>
+                                        <button
+                                            onClick={() => {
+                                                setIsTeacherAuthenticated(false);
+                                                setMode('student');
+                                            }}
+                                            className="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition"
+                                        >
+                                            Logout
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {isLoadingTeacherData ? (
+                                <div className="bg-white rounded-lg shadow-lg p-12 text-center">
+                                    <div className="w-12 h-12 mx-auto mb-4 animate-spin text-blue-600">
+                                        <RefreshCw />
+                                    </div>
+                                    <p className="text-gray-600">Memuat data siswa...</p>
+                                </div>
+                            ) : (
+                                <>
+                                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                                        <div className="bg-white p-6 rounded-lg shadow">
+                                            <p className="text-gray-600 text-sm">Total Siswa</p>
+                                            <p className="text-3xl font-bold text-blue-600">{allStudentsData.length}</p>
+                                        </div>
+                                        <div className="bg-white p-6 rounded-lg shadow">
+                                            <p className="text-gray-600 text-sm">Rata-rata Skor</p>
+                                            <p className="text-3xl font-bold text-green-600">
+                                                {allStudentsData.length > 0
+                                                    ? Math.round(allStudentsData.reduce((sum, s) => sum + s.score, 0) / allStudentsData.length)
+                                                    : 0}
+                                            </p>
+                                        </div>
+                                        <div className="bg-white p-6 rounded-lg shadow">
+                                            <p className="text-gray-600 text-sm">Skor Tertinggi</p>
+                                            <p className="text-3xl font-bold text-purple-600">
+                                                {allStudentsData.length > 0
+                                                    ? Math.max(...allStudentsData.map(s => s.score))
+                                                    : 0}
+                                            </p>
+                                        </div>
+                                        <div className="bg-white p-6 rounded-lg shadow">
+                                            <p className="text-gray-600 text-sm">Skor Terendah</p>
+                                            <p className="text-3xl font-bold text-red-600">
+                                                {allStudentsData.length > 0
+                                                    ? Math.min(...allStudentsData.map(s => s.score))
+                                                    : 0}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div className="bg-white rounded-lg shadow-lg overflow-hidden">
+                                        <div className="overflow-x-auto">
+                                            <table className="w-full">
+                                                <thead className="bg-gradient-to-r from-purple-600 to-pink-600 text-white">
+                                                    <tr>
+                                                        <th className="px-6 py-4 text-left">No</th>
+                                                        <th className="px-6 py-4 text-left">Timestamp</th>
+                                                        <th className="px-6 py-4 text-left">Nama Siswa</th>
+                                                        <th className="px-6 py-4 text-left">Kelas</th>
+                                                        <th className="px-6 py-4 text-center">Skor</th>
+                                                        <th className="px-6 py-4 text-center">Progress</th>
+                                                        <th className="px-6 py-4 text-center">Status</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {allStudentsData.length === 0 ? (
+                                                        <tr>
+                                                            <td colSpan="7" className="px-6 py-12 text-center text-gray-500">
+                                                                Belum ada data siswa. Siswa harus submit LKPD terlebih dahulu.
+                                                            </td>
+                                                        </tr>
+                                                    ) : (
+                                                        allStudentsData.map((student, index) => (
+                                                            <tr key={index} className="border-b hover:bg-gray-50">
+                                                                <td className="px-6 py-4">{index + 1}</td>
+                                                                <td className="px-6 py-4 text-sm">
+                                                                    {new Date(student.timestamp).toLocaleString('id-ID')}
+                                                                </td>
+                                                                <td className="px-6 py-4 font-semibold">{student.studentName}</td>
+                                                                <td className="px-6 py-4">{student.studentClass}</td>
+                                                                <td className="px-6 py-4 text-center">
+                                                                    <span className={`inline-block px-3 py-1 rounded-full font-bold ${
+                                                                        student.score >= 80 ? 'bg-green-100 text-green-800' :
+                                                                        student.score >= 70 ? 'bg-blue-100 text-blue-800' :
+                                                                        student.score >= 60 ? 'bg-yellow-100 text-yellow-800' :
+                                                                        'bg-red-100 text-red-800'
+                                                                    }`}>
+                                                                        {student.score}/100
+                                                                    </span>
+                                                                </td>
+                                                                <td className="px-6 py-4 text-center">
+                                                                    <div className="flex items-center justify-center gap-2">
+                                                                        <div className="w-24 bg-gray-200 rounded-full h-2">
+                                                                            <div
+                                                                                className="bg-blue-600 h-2 rounded-full"
+                                                                                style={{ width: `${student.progress}%` }}
+                                                                            ></div>
+                                                                        </div>
+                                                                        <span className="text-sm text-gray-600">{student.progress}%</span>
+                                                                    </div>
+                                                                </td>
+                                                                <td className="px-6 py-4 text-center">
+                                                                    {student.progress === 100 ? (
+                                                                        <span className="text-green-600 font-semibold">✓ Selesai</span>
+                                                                    ) : (
+                                                                        <span className="text-yellow-600 font-semibold">⏳ Proses</span>
+                                                                    )}
+                                                                </td>
+                                                            </tr>
+                                                        ))
+                                                    )}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+                    </div>
+                );
+            }
+
+            // STUDENT MODE - Registration
+            if (!isRegistered) {
+                return (
+                    <div className="min-h-screen bg-gradient-to-br from-blue-100 to-purple-100 p-6">
+                        <div className="max-w-2xl mx-auto">
+                            <div className="bg-gradient-to-r from-blue-500 to-purple-600 text-white p-8 rounded-lg text-center mb-6">
+                                <h1 className="text-3xl font-bold mb-2">📚 LKPD Interaktif</h1>
+                                <p className="text-xl">Visual Information & Programming Languages</p>
+                                <p className="text-sm mt-2 opacity-90">TJKT - Bahasa Inggris</p>
+                            </div>
+
+                            <div className="bg-white p-6 rounded-lg shadow-md space-y-4">
+                                <h2 className="text-xl font-bold text-gray-800 mb-4">📝 Pendaftaran Siswa</h2>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Nama Lengkap:</label>
+                                    <input
+                                        type="text"
+                                        value={studentName}
+                                        onChange={(e) => setStudentName(e.target.value)}
+                                        className="w-full p-3 border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none"
+                                        placeholder="Masukkan nama lengkap Anda"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Kelas:</label>
+                                    <input
+                                        type="text"
+                                        value={studentClass}
+                                        onChange={(e) => setStudentClass(e.target.value)}
+                                        className="w-full p-3 border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none"
+                                        placeholder="Contoh: XI TJKT 1"
+                                    />
+                                </div>
+
+                                <div className="flex gap-3">
+                                    <button
+                                        onClick={handleRegister}
+                                        disabled={!studentName || !studentClass}
+                                        className="flex-1 bg-blue-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition"
+                                    >
+                                        Mulai LKPD
+                                    </button>
+
+                                    <button
+                                        onClick={loadProgress}
+                                        disabled={!studentName}
+                                        className="flex-1 bg-green-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-green-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition"
+                                    >
+                                        Muat Progress
+                                    </button>
+                                </div>
+
+                                <div className="pt-4 border-t">
+                                    <button
+                                        onClick={() => setMode('teacher')}
+                                        className="w-full flex items-center justify-center gap-2 bg-purple-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-purple-700 transition"
+                                    >
+                                        <Eye />
+                                        Mode Guru (Teacher Dashboard)
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            // Render functions for each part
+            const renderPart1 = () => (
+                <div className="space-y-6">
+                    <div className="bg-orange-50 border-l-4 border-orange-500 p-4 rounded">
+                        <h2 className="text-xl font-bold text-orange-800 mb-2">🔥 PART 1: WARM-UP ACTIVITY</h2>
+                        <p className="text-orange-700">Job Advertisement Sharing</p>
+                    </div>
+
+                    <div className="bg-white p-6 rounded-lg shadow-md space-y-4">
+                        <div>
+                            <label className="block font-semibold text-gray-700 mb-2">1. Job title yang saya temukan:</label>
+                            <input
+                                type="text"
+                                value={jobTitle}
+                                onChange={(e) => setJobTitle(e.target.value)}
+                                className="w-full p-3 border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none"
+                                placeholder="Contoh: Full Stack Developer"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block font-semibold text-gray-700 mb-2">2. Tech skills yang dibutuhkan:</label>
+                            {techSkills.map((skill, index) => (
+                                <input
+                                    key={index}
+                                    type="text"
+                                    value={skill}
+                                    onChange={(e) => {
+                                        const newSkills = [...techSkills];
+                                        newSkills[index] = e.target.value;
+                                        setTechSkills(newSkills);
+                                    }}
+                                    className="w-full p-3 border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none mb-2"
+                                    placeholder={`Tech skill ${index + 1}`}
+                                />
+                            ))}
+                        </div>
+
+                        <div>
+                            <label className="block font-semibold text-gray-700 mb-2">3. Programming language yang disebutkan:</label>
+                            <input
+                                type="text"
+                                value={programmingLang}
+                                onChange={(e) => setProgrammingLang(e.target.value)}
+                                className="w-full p-3 border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none"
+                                placeholder="Contoh: Python, JavaScript"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block font-semibold text-gray-700 mb-2">💭 Discussion: Apakah ada pola skills yang sering muncul?</label>
+                            <textarea
+                                value={discussion}
+                                onChange={(e) => setDiscussion(e.target.value)}
+                                className="w-full p-3 border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none"
+                                rows="4"
+                                placeholder="Tuliskan analisis Anda..."
+                            />
+                        </div>
+                    </div>
+                </div>
+            );
+
+            const renderPart2 = () => (
+                <div className="space-y-6">
+                    <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded">
+                        <h2 className="text-xl font-bold text-blue-800 mb-2">📚 PART 2: VISUAL INFORMATION VOCABULARY</h2>
+                    </div>
+
+                    <div className="bg-white p-6 rounded-lg shadow-md space-y-6">
+                        <div>
+                            <h3 className="text-lg font-bold text-gray-800 mb-4">A. Match the Visual Elements!</h3>
+                            <p className="text-sm text-gray-600 mb-4">Cocokkan dengan huruf yang tepat (a-f)</p>
+
+                            <div className="space-y-3">
+                                {[
+                                    { term: 'Chart', key: 'chart' },
+                                    { term: 'Graph', key: 'graph' },
+                                    { term: 'Diagram', key: 'diagram' },
+                                    { term: 'Icon', key: 'icon' },
+                                    { term: 'Percentage', key: 'percentage' },
+                                    { term: 'Statistics', key: 'statistics' }
+                                ].map(item => (
+                                    <div key={item.key} className="flex items-center gap-4">
+                                        <span className="w-32 font-semibold">{item.term}:</span>
+                                        <input
+                                            type="text"
+                                            value={matching[item.key]}
+                                            onChange={(e) => setMatching({...matching, [item.key]: e.target.value.toLowerCase()})}
+                                            className="w-20 p-2 border-2 border-gray-300 rounded focus:border-blue-500 focus:outline-none text-center uppercase"
+                                            placeholder="a-f"
+                                            maxLength="1"
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className="mt-4 p-4 bg-gray-50 rounded text-sm">
+                                <p className="font-semibold mb-2">Definitions:</p>
+                                <p>a) A small picture that represents something</p>
+                                <p>b) A number out of 100 (%)</p>
+                                <p>c) A visual way to show information using bars or lines</p>
+                                <p>d) A drawing that shows how something works</p>
+                                <p>e) Numerical data or facts</p>
+                                <p>f) A visual that shows relationships between numbers</p>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h3 className="text-lg font-bold text-gray-800 mb-4">B. Fill in the Blanks</h3>
+                            <p className="text-sm text-gray-600 mb-4">
+                                Word Bank: arrow | color coding | layout | trend | ranking | comparison
+                            </p>
+
+                            <div className="space-y-3">
+                                {[
+                                    'The _____ shows which programming language is first, second, and third.',
+                                    'Red and blue _____ helps us see different categories.',
+                                    'The _____ points to important information.',
+                                    'The _____ of the infographic is clean and easy to read.',
+                                    'This graph shows a _____ of increasing Python users.',
+                                    'The chart makes a _____ between four languages.'
+                                ].map((question, index) => (
+                                    <div key={index}>
+                                        <p className="text-sm mb-2">{index + 1}. {question}</p>
+                                        <input
+                                            type="text"
+                                            value={fillBlanks[`q${index + 1}`]}
+                                            onChange={(e) => setFillBlanks({...fillBlanks, [`q${index + 1}`]: e.target.value})}
+                                            className="w-full p-2 border-2 border-gray-300 rounded focus:border-blue-500 focus:outline-none"
+                                            placeholder="Ketik jawaban..."
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            const renderPart3 = () => (
+                <div className="space-y-6">
+                    <div className="bg-purple-50 border-l-4 border-purple-500 p-4 rounded">
+                        <h2 className="text-xl font-bold text-purple-800 mb-2">📊 PART 3: INFOGRAPHIC ANALYSIS</h2>
+                    </div>
+
+                    <div className="bg-white p-6 rounded-lg shadow-md">
+                        <h3 className="text-2xl font-bold text-center mb-6">MOST POPULAR PROGRAMMING LANGUAGES 2024</h3>
+
+                        <div className="space-y-4">
+                            {[
+                                { lang: 'Python', percent: 35, color: 'bg-blue-500', icons: '💡 AI | 📊 Data Science | 🌐 Web Development' },
+                                { lang: 'JavaScript', percent: 30, color: 'bg-yellow-500', icons: '🌐 Websites | 📱 Mobile Apps' },
+                                { lang: 'Java', percent: 25, color: 'bg-red-500', icons: '🏢 Enterprise Software | 📱 Android Apps' },
+                                { lang: 'C++', percent: 15, color: 'bg-green-500', icons: '🎮 Games | 💻 System Programming' },
+                                { lang: 'Others', percent: 10, color: 'bg-gray-500', icons: '' }
+                            ].map(item => (
+                                <div key={item.lang} className="mb-3">
+                                    <div className="flex justify-between mb-1">
+                                        <span className="font-semibold">{item.lang}</span>
+                                        <span className="font-bold">{item.percent}%</span>
+                                    </div>
+                                    <div className="w-full bg-gray-200 rounded-full h-6">
+                                        <div
+                                            className={`${item.color} h-6 rounded-full transition-all duration-500`}
+                                            style={{ width: `${item.percent}%` }}
+                                        ></div>
+                                    </div>
+                                    {item.icons && <p className="text-sm text-gray-600 mt-1">{item.icons}</p>}
+                                </div>
+                            ))}
+                        </div>
+
+                        <div className="mt-6 p-4 bg-blue-50 rounded-lg text-sm">
+                            <p className="mb-2">Python continues to be the most popular programming language among developers worldwide. Its simple syntax makes it perfect for beginners and powerful enough for advanced projects.</p>
+                            <p className="mb-2">JavaScript remains essential for web development, while Java stays strong in enterprise applications. C++ is still important for game development and system programming.</p>
+                            <p>For TJKT students, learning Python or JavaScript first is recommended. Both languages have many job opportunities and online learning resources.</p>
+                        </div>
+                    </div>
+
+                    <div className="bg-white p-6 rounded-lg shadow-md space-y-4">
+                        <h3 className="text-lg font-bold text-gray-800 mb-4">A. Data Reading Questions</h3>
+
+                        <div>
+                            <label className="block font-semibold mb-2">1. What percentage of developers use Python?</label>
+                            <input
+                                type="text"
+                                value={dataReading.pythonPercentage}
+                                onChange={(e) => setDataReading({...dataReading, pythonPercentage: e.target.value})}
+                                className="w-full p-2 border-2 border-gray-300 rounded focus:border-blue-500 focus:outline-none"
+                                placeholder="Your answer..."
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block font-semibold mb-2">2. Which programming language is in second place?</label>
+                            <input
+                                type="text"
+                                value={dataReading.secondPlace}
+                                onChange={(e) => setDataReading({...dataReading, secondPlace: e.target.value})}
+                                className="w-full p-2 border-2 border-gray-300 rounded focus:border-blue-500 focus:outline-none"
+                                placeholder="Your answer..."
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block font-semibold mb-2">3. What is the percentage difference between Python and C++?</label>
+                            <input
+                                type="text"
+                                value={dataReading.difference}
+                                onChange={(e) => setDataReading({...dataReading, difference: e.target.value})}
+                                className="w-full p-2 border-2 border-gray-300 rounded focus:border-blue-500 focus:outline-none"
+                                placeholder="Calculate: ___ % - ___ % = ___ %"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block font-semibold mb-2">4. List languages from most to least popular:</label>
+                            <div className="grid grid-cols-2 gap-3">
+                                {['1st', '2nd', '3rd', '4th', '5th'].map((pos, index) => (
+                                    <div key={pos}>
+                                        <label className="text-sm text-gray-600">{pos}:</label>
+                                        <input
+                                            type="text"
+                                            value={dataReading.ranking[index]}
+                                            onChange={(e) => {
+                                                const newRanking = [...dataReading.ranking];
+                                                newRanking[index] = e.target.value;
+                                                setDataReading({...dataReading, ranking: newRanking});
+                                            }}
+                                            className="w-full p-2 border-2 border-gray-300 rounded focus:border-blue-500 focus:outline-none"
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="bg-white p-6 rounded-lg shadow-md">
+                        <h3 className="text-lg font-bold text-gray-800 mb-4">D. True or False</h3>
+
+                        {[
+                            'Python is the most popular programming language',
+                            'C++ has a higher percentage than Java',
+                            'JavaScript is used for websites and mobile apps',
+                            'Python is only for advanced programmers',
+                            'Both Python and JavaScript have many job opportunities',
+                            'Java is used for Android app development'
+                        ].map((statement, index) => (
+                            <div key={index} className="mb-4 p-3 bg-gray-50 rounded">
+                                <p className="mb-2">{index + 1}. {statement}</p>
+                                <div className="flex gap-4">
+                                    <label className="flex items-center cursor-pointer">
+                                        <input
+                                            type="radio"
+                                            name={`tf${index + 1}`}
+                                            value="T"
+                                            checked={trueFalse[`q${index + 1}`] === 'T'}
+                                            onChange={(e) => setTrueFalse({...trueFalse, [`q${index + 1}`]: e.target.value})}
+                                            className="mr-2"
+                                        />
+                                        True
+                                    </label>
+                                    <label className="flex items-center cursor-pointer">
+                                        <input
+                                            type="radio"
+                                            name={`tf${index + 1}`}
+                                            value="F"
+                                            checked={trueFalse[`q${index + 1}`] === 'F'}
+                                            onChange={(e) => setTrueFalse({...trueFalse, [`q${index + 1}`]: e.target.value})}
+                                            className="mr-2"
+                                        />
+                                        False
+                                    </label>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+
+            const renderPart4 = () => (
+                <div className="space-y-6">
+                    <div className="bg-green-50 border-l-4 border-green-500 p-4 rounded">
+                        <h2 className="text-xl font-bold text-green-800 mb-2">🎨 PART 4: CREATING VISUAL ANALYSIS</h2>
+                    </div>
+
+                    <div className="bg-white p-6 rounded-lg shadow-md space-y-6">
+                        <div>
+                            <h3 className="text-lg font-bold text-gray-800 mb-4">A. Survey 5 Teman Anda</h3>
+                            <p className="text-sm text-gray-600 mb-4">Ask: "Which programming language do you want to learn?"</p>
+
+                            {surveyData.map((student, index) => (
+                                <div key={index} className="flex gap-3 mb-3">
+                                    <input
+                                        type="text"
+                                        value={student.name}
+                                        onChange={(e) => {
+                                            const newData = [...surveyData];
+                                            newData[index].name = e.target.value;
+                                            setSurveyData(newData);
+                                        }}
+                                        className="flex-1 p-2 border-2 border-gray-300 rounded focus:border-blue-500 focus:outline-none"
+                                        placeholder={`Student ${index + 1} name`}
+                                    />
+                                    <select
+                                        value={student.language}
+                                        onChange={(e) => {
+                                            const newData = [...surveyData];
+                                            newData[index].language = e.target.value;
+                                            setSurveyData(newData);
+                                        }}
+                                        className="flex-1 p-2 border-2 border-gray-300 rounded focus:border-blue-500 focus:outline-none"
+                                    >
+                                        <option value="">Select language...</option>
+                                        <option value="Python">Python</option>
+                                        <option value="JavaScript">JavaScript</option>
+                                        <option value="Java">Java</option>
+                                        <option value="C++">C++</option>
+                                        <option value="Others">Others</option>
+                                    </select>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div>
+                            <h3 className="text-lg font-bold text-gray-800 mb-4">Survey Results Chart</h3>
+                            <div className="space-y-3">
+                                {['Python', 'JavaScript', 'Java', 'C++', 'Others'].map(lang => {
+                                    const count = surveyData.filter(s => s.language === lang).length;
+                                    return (
+                                        <div key={lang}>
+                                            <div className="flex justify-between mb-1">
+                                                <span className="font-semibold">{lang}</span>
+                                                <span>{count} student{count !== 1 ? 's' : ''}</span>
+                                            </div>
+                                            <div className="w-full bg-gray-200 rounded-full h-6">
+                                                <div
+                                                    className="bg-blue-500 h-6 rounded-full transition-all duration-500"
+                                                    style={{ width: `${(count / 5) * 100}%` }}
+                                                ></div>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        <div>
+                            <h3 className="text-lg font-bold text-gray-800 mb-4">B. Personal Analysis</h3>
+
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="block font-semibold mb-2">1. Which language do YOU want to learn first? Why?</label>
+                                    <textarea
+                                        value={personalAnalysis.preferredLanguage}
+                                        onChange={(e) => setPersonalAnalysis({...personalAnalysis, preferredLanguage: e.target.value})}
+                                        className="w-full p-3 border-2 border-gray-300 rounded focus:border-blue-500 focus:outline-none"
+                                        rows="3"
+                                        placeholder="Your answer..."
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block font-semibold mb-2">2. Compare your class preferences dengan global infographic:</label>
+                                    <textarea
+                                        value={personalAnalysis.comparison}
+                                        onChange={(e) => setPersonalAnalysis({...personalAnalysis, comparison: e.target.value})}
+                                        className="w-full p-3 border-2 border-gray-300 rounded focus:border-blue-500 focus:outline-none"
+                                        rows="3"
+                                        placeholder="Are they similar or different? Explain..."
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block font-semibold mb-2">3. What factors influenced your choice?</label>
+                                    <div className="space-y-2">
+                                        {[
+                                            'Job opportunities',
+                                            'Easy to learn',
+                                            'Personal interest',
+                                            "Friend's recommendation",
+                                            'Future career plans'
+                                        ].map(factor => (
+                                            <label key={factor} className="flex items-center cursor-pointer">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={personalAnalysis.factors.includes(factor)}
+                                                    onChange={(e) => {
+                                                        const newFactors = e.target.checked
+                                                            ? [...personalAnalysis.factors, factor]
+                                                            : personalAnalysis.factors.filter(f => f !== factor);
+                                                        setPersonalAnalysis({...personalAnalysis, factors: newFactors});
+                                                    }}
+                                                    className="mr-2 w-4 h-4"
+                                                />
+                                                {factor}
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            const renderPart5 = () => (
+                <div className="space-y-6">
+                    <div className="bg-pink-50 border-l-4 border-pink-500 p-4 rounded">
+                        <h2 className="text-xl font-bold text-pink-800 mb-2">🤔 PART 5: REFLECTION</h2>
+                    </div>
+
+                    <div className="bg-white p-6 rounded-lg shadow-md space-y-6">
+                        <div>
+                            <h3 className="text-lg font-bold text-gray-800 mb-4">A. Visual Literacy Reflection</h3>
+
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="block font-semibold mb-2">
+                                        1. How do infographics help you understand information better than just text?
+                                    </label>
+                                    <textarea
+                                        value={reflection.infographicHelp}
+                                        onChange={(e) => setReflection({...reflection, infographicHelp: e.target.value})}
+                                        className="w-full p-3 border-2 border-gray-300 rounded focus:border-blue-500 focus:outline-none"
+                                        rows="4"
+                                        placeholder="Your reflection..."
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block font-semibold mb-2">
+                                        2. What visual elements were MOST helpful in the infographic?
+                                    </label>
+                                    <div className="space-y-2">
+                                        {[
+                                            'Bar chart/percentages',
+                                            'Icons showing uses',
+                                            'Color coding',
+                                            'Layout/organization',
+                                            'All of the above'
+                                        ].map(element => (
+                                            <label key={element} className="flex items-center cursor-pointer">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={reflection.visualElements.includes(element)}
+                                                    onChange={(e) => {
+                                                        const newElements = e.target.checked
+                                                            ? [...reflection.visualElements, element]
+                                                            : reflection.visualElements.filter(el => el !== element);
+                                                        setReflection({...reflection, visualElements: newElements});
+                                                    }}
+                                                    className="mr-2 w-4 h-4"
+                                                />
+                                                {element}
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="block font-semibold mb-2">
+                                        3. Which is easier for you to understand?
+                                    </label>
+                                    <div className="space-y-2">
+                                        {[
+                                            'Text only',
+                                            'Visuals only',
+                                            'Text + Visuals combined (multimodal)'
+                                        ].map(option => (
+                                            <label key={option} className="flex items-center cursor-pointer">
+                                                <input
+                                                    type="radio"
+                                                    name="easier"
+                                                    value={option}
+                                                    checked={reflection.easierToUnderstand === option}
+                                                    onChange={(e) => setReflection({...reflection, easierToUnderstand: e.target.value})}
+                                                    className="mr-2"
+                                                />
+                                                {option}
+                                            </label>
+                                        ))}
+                                    </div>
+
+                                    <label className="block font-semibold mt-3 mb-2">Why?</label>
+                                    <textarea
+                                        value={reflection.whyEasier}
+                                        onChange={(e) => setReflection({...reflection, whyEasier: e.target.value})}
+                                        className="w-full p-3 border-2 border-gray-300 rounded focus:border-blue-500 focus:outline-none"
+                                        rows="2"
+                                        placeholder="Explain your choice..."
+                                    />
+                                </div>
+                            </div>
+                        </div>
